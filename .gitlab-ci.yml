@@ -1,0 +1,31 @@
+workflow:
+  name: arcsysu-homepage-deploy
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+stages:
+  - generate
+
+generate:
+  stage: generate
+  allow_failure: true
+  image: harbor.arcsysu.cn/docker/curlimages/curl:latest
+  script:
+    - |
+      set -eu
+      if curl --fail --show-error --silent \
+        --connect-timeout 10 \
+        --max-time 30 \
+        --retry 2 \
+        --retry-delay 3 \
+        -X POST https://portal.m.arcsysu.cn/trigger/homepage \
+        -H "X-API-KEY: $HOMEPAGE_TRIGGER_KEY" \
+        -H "Content-Type: application/json"; then
+        echo "External deployment trigger succeeded."
+      else
+        echo "Error: external deployment trigger failed or timed out;"
+        exit 1
+      fi
+
+
